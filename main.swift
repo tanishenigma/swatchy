@@ -74,7 +74,10 @@ struct Shortcut: Identifiable {
         if f.contains(.option) { mods |= optionKey; label += "⌥" }
         if f.contains(.shift) { mods |= shiftKey; label += "⇧" }
         if f.contains(.command) { mods |= cmdKey; label += "⌘" }
-        let isFKey = (Int(kVK_F1)...Int(kVK_F20)).contains(Int(e.keyCode))
+        // F-key codes are not contiguous (kVK_F1 = 122 > kVK_F20 = 90), so list them explicitly.
+        let fKeys: Set<Int> = [kVK_F1, kVK_F2, kVK_F3, kVK_F4, kVK_F5, kVK_F6, kVK_F7, kVK_F8, kVK_F9, kVK_F10,
+                               kVK_F11, kVK_F12, kVK_F13, kVK_F14, kVK_F15, kVK_F16, kVK_F17, kVK_F18, kVK_F19, kVK_F20]
+        let isFKey = fKeys.contains(Int(e.keyCode))
         guard mods & (controlKey | optionKey | cmdKey) != 0 || isFKey else { return nil }
         return .init(id: label + keyName(e), keyCode: UInt32(e.keyCode), mods: UInt32(mods))
     }
