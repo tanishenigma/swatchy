@@ -2,25 +2,37 @@
 
 **Tint** is a free, open-source **color picker for Mac** that lives in your menu bar. Press a global keyboard shortcut, click any pixel on screen, and the color is copied to your clipboard as **HEX, RGB, HSL, SwiftUI, UIColor, NSColor or Flutter** code.
 
+![Tint demo: picking a color from the screen and copying its HEX code from the macOS menu bar](assets/demo.gif)
+
 It is a lightweight native app: a ~300 KB universal binary for Apple Silicon and Intel, with no dependencies and no tracking.
 
 ## Install
 
-### Homebrew
+Paste this in Terminal:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/tanishenigma/tint/main/install.sh | sh
+```
+
+That's it. Tint is installed to `/Applications` and opens in your menu bar.
+
+<details>
+<summary>Other ways to install</summary>
+
+**Homebrew**
 
 ```sh
 brew tap tanishenigma/tint https://github.com/tanishenigma/tint
-brew trust tanishenigma/tint
 brew install --cask tanishenigma/tint/tint
 ```
 
-Use the full name `tanishenigma/tint/tint`. A plain `brew install --cask tint` installs a different, unrelated app from Homebrew's main repository. Recent Homebrew versions need the `brew trust` step for third-party taps.
+Use the full name `tanishenigma/tint/tint`: plain `tint` is a different app. If Homebrew asks you to trust the tap, run `brew trust tanishenigma/tint` and install again.
 
-### Manual download
+**Manual download**
 
-1. Download `Tint.zip` from the [latest release](https://github.com/tanishenigma/tint/releases/latest).
-2. Unzip it and move `Tint.app` to `/Applications`.
-3. On first launch, right-click `Tint.app` and choose **Open**. The app is not notarized, so Gatekeeper asks once.
+Download `Tint.zip` from the [latest release](https://github.com/tanishenigma/tint/releases/latest), unzip it, and drag `Tint.app` to `/Applications`. On first launch, right-click it and choose **Open**.
+
+</details>
 
 ## Features
 
@@ -87,7 +99,7 @@ macOS may ask the first time you pick a color. Allow it so the eyedropper can re
 Open **Settings…**, then choose a preset under **Global shortcut**, or choose **Custom…** and press your key combination.
 
 **How do I uninstall Tint?**
-Run `brew uninstall --cask tanishenigma/tint/tint`, or delete `Tint.app` from `/Applications`.
+Delete `Tint.app` from `/Applications`.
 
 ## Keywords
 
