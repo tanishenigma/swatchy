@@ -3,7 +3,8 @@
 set -e
 cd "$(dirname "$0")"
 APP=build/Swatchy.app
-rm -rf build && mkdir -p "$APP/Contents/MacOS"
+rm -rf build && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp assets/Swatchy.icns "$APP/Contents/Resources/"
 swiftc -O -swift-version 5 -target arm64-apple-macos13 main.swift -o build/swatchy-arm64
 swiftc -O -swift-version 5 -target x86_64-apple-macos13 main.swift -o build/swatchy-x86
 lipo -create build/swatchy-arm64 build/swatchy-x86 -output "$APP/Contents/MacOS/Swatchy"
@@ -15,6 +16,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
 <plist version="1.0"><dict>
 <key>CFBundleName</key><string>Swatchy</string>
 <key>CFBundleIdentifier</key><string>org.local.swatchy</string>
+<key>CFBundleIconFile</key><string>Swatchy</string>
 <key>CFBundleExecutable</key><string>Swatchy</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>1.1.0</string>

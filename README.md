@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/icon.png" width="128" alt="Swatchy app icon"></p>
+
 # Swatchy: Free Menu Bar Color Picker for macOS
 
 **Swatchy** is a free, simple and very light **color picker for Mac** that lives in your menu bar. Press a global keyboard shortcut, click any pixel on screen, and the color is copied to your clipboard as **HEX, RGB, HSL, SwiftUI, UIColor, NSColor or Flutter** code.
@@ -16,8 +18,9 @@ curl -fsSL https://raw.githubusercontent.com/tanishenigma/swatchy/main/install.s
 
 That's it. Swatchy is installed to `/Applications` and opens in your menu bar.
 
-<details>
-<summary>Other ways to install</summary>
+
+### Other ways to install
+
 
 **Homebrew**
 
