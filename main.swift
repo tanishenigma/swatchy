@@ -1,0 +1,247 @@
+import AppKit
+import Carbon.HIToolbox
+import SwiftUI
+
+// MARK: - Settings
+
+enum Key {
+    static let format = "format", shortcut = "shortcut", menuBar = "showMenuBar"
+    static let history = "history", historySize = "historySize", sound = "playSound"
+}
+
+enum ColorFormat: String, CaseIterable, Identifiable {
+    case hex = "HEX  #FF8800", hexLower = "hex  #ff8800", hexBare = "HEX  FF8800"
+    case rgb = "rgb(255, 136, 0)", rgba = "rgba(255, 136, 0, 1)", hsl = "hsl(32, 100%, 50%)"
+    case swiftUI = "SwiftUI Color", nsColor = "NSColor", uiColor = "UIColor", flutter = "Flutter Color"
+    var id: String { rawValue }
+
+    func string(_ hex: String) -> String {
+        let v = Int(hex, radix: 16) ?? 0
+        let r = (v >> 16) & 255, g = (v >> 8) & 255, b = v & 255
+        let fr = Double(r) / 255, fg = Double(g) / 255, fb = Double(b) / 255
+        let f = { (x: Double) in String(format: "%.3f", x) }
+        switch self {
+        case .hex: return "#" + hex.uppercased()
+        case .hexLower: return "#" + hex.lowercased()
+        case .hexBare: return hex.uppercased()
+        case .rgb: return "rgb(\(r), \(g), \(b))"
+        case .rgba: return "rgba(\(r), \(g), \(b), 1)"
+        case .hsl:
+            let mx = max(fr, fg, fb), mn = min(fr, fg, fb), l = (mx + mn) / 2, d = mx - mn
+            var h = 0.0, s = 0.0
+            if d > 0 {
+                s = d / (1 - abs(2 * l - 1))
+                if mx == fr { h = ((fg - fb) / d).truncatingRemainder(dividingBy: 6) }
+                else if mx == fg { h = (fb - fr) / d + 2 } else { h = (fr - fg) / d + 4 }
+                h *= 60; if h < 0 { h += 360 }
+            }
+            return "hsl(\(Int(h.rounded())), \(Int((s * 100).rounded()))%, \(Int((l * 100).rounded()))%)"
+        case .swiftUI: return "Color(red: \(f(fr)), green: \(f(fg)), blue: \(f(fb)))"
+        case .nsColor: return "NSColor(srgbRed: \(f(fr)), green: \(f(fg)), blue: \(f(fb)), alpha: 1)"
+        case .uiColor: return "UIColor(red: \(f(fr)), green: \(f(fg)), blue: \(f(fb)), alpha: 1)"
+        case .flutter: return "Color(0xFF\(hex.uppercased()))"
+        }
+    }
+}
+
+struct Shortcut: Identifiable {
+    let id: String, keyCode: UInt32, mods: UInt32
+    static let all: [Shortcut] = [
+        .init(id: "None", keyCode: 0, mods: 0),
+        .init(id: "⌃⌥C", keyCode: UInt32(kVK_ANSI_C), mods: UInt32(controlKey | optionKey)),
+        .init(id: "⌘⇧C", keyCode: UInt32(kVK_ANSI_C), mods: UInt32(cmdKey | shiftKey)),
+        .init(id: "⌘⇧P", keyCode: UInt32(kVK_ANSI_P), mods: UInt32(cmdKey | shiftKey)),
+        .init(id: "⌃⌘P", keyCode: UInt32(kVK_ANSI_P), mods: UInt32(controlKey | cmdKey)),
+        .init(id: "⌥⇧X", keyCode: UInt32(kVK_ANSI_X), mods: UInt32(optionKey | shiftKey)),
+        .init(id: "⌃⌥⌘K", keyCode: UInt32(kVK_ANSI_K), mods: UInt32(controlKey | optionKey | cmdKey)),
+    ]
+    static func named(_ n: String) -> Shortcut { all.first { $0.id == n } ?? all[1] }
+}
+
+func nsColor(_ hex: String) -> NSColor {
+    let v = Int(hex, radix: 16) ?? 0
+    return NSColor(srgbRed: CGFloat((v >> 16) & 255) / 255, green: CGFloat((v >> 8) & 255) / 255,
+                   blue: CGFloat(v & 255) / 255, alpha: 1)
+}
+
+// MARK: - Settings UI
+
+struct SettingsView: View {
+    @AppStorage(Key.format) var format = ColorFormat.hex.rawValue
+    @AppStorage(Key.shortcut) var shortcut = "⌃⌥C"
+    @AppStorage(Key.menuBar) var menuBar = true
+    @AppStorage(Key.historySize) var historySize = 10
+    @AppStorage(Key.sound) var sound = true
+    @AppStorage(Key.history) var history = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Button { AppDelegate.shared.pick() } label: {
+                Label("Pick Color", systemImage: "eyedropper").frame(maxWidth: .infinity)
+            }.controlSize(.large).keyboardShortcut(.defaultAction)
+
+            Form {
+                Picker("Copy as", selection: $format) {
+                    ForEach(ColorFormat.allCases) { Text($0.rawValue).tag($0.rawValue) }
+                }
+                Picker("Global shortcut", selection: $shortcut) {
+                    ForEach(Shortcut.all) { Text($0.id).tag($0.id) }
+                }
+                Stepper("History size: \(historySize)", value: $historySize, in: 1...30)
+                Toggle("Show in menu bar (hides Dock icon)", isOn: $menuBar)
+                Toggle("Play sound on copy", isOn: $sound)
+            }
+
+            let picks = history.split(separator: ",").map(String.init)
+            if !picks.isEmpty {
+                Text("Recent").font(.caption).foregroundStyle(.secondary)
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(28)), count: 10), spacing: 6) {
+                    ForEach(picks, id: \.self) { h in
+                        RoundedRectangle(cornerRadius: 5).fill(Color(nsColor: nsColor(h)))
+                            .frame(width: 28, height: 28)
+                            .overlay(RoundedRectangle(cornerRadius: 5).stroke(.secondary.opacity(0.4)))
+                            .help("#" + h).onTapGesture { AppDelegate.shared.copy(h) }
+                    }
+                }
+            }
+        }
+        .padding(20).frame(width: 380)
+    }
+}
+
+// MARK: - App
+
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    static let shared = AppDelegate()
+    let d = UserDefaults.standard
+    var statusItem: NSStatusItem?
+    var window: NSWindow?
+    var hotKey: EventHotKeyRef?
+    var appliedShortcut = "", appliedMenuBar: Bool?
+
+    var history: [String] {
+        get { (d.string(forKey: Key.history) ?? "").split(separator: ",").map(String.init) }
+        set { d.set(newValue.joined(separator: ","), forKey: Key.history) }
+    }
+    var format: ColorFormat { ColorFormat(rawValue: d.string(forKey: Key.format) ?? "") ?? .hex }
+
+    func applicationDidFinishLaunching(_ n: Notification) {
+        d.register(defaults: [Key.menuBar: true, Key.shortcut: "⌃⌥C", Key.historySize: 10, Key.sound: true])
+        var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
+            DispatchQueue.main.async { AppDelegate.shared.pick() }; return noErr
+        }, 1, &spec, nil, nil)
+        apply()
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { AppDelegate.shared.apply() }
+        }
+        if !d.bool(forKey: Key.menuBar) { showSettings() }
+    }
+
+    func applicationShouldHandleReopen(_ s: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        showSettings(); return true
+    }
+
+    func apply() {
+        let sc = d.string(forKey: Key.shortcut) ?? "⌃⌥C"
+        if sc != appliedShortcut {
+            appliedShortcut = sc
+            if let hk = hotKey { UnregisterEventHotKey(hk); hotKey = nil }
+            let s = Shortcut.named(sc)
+            if s.mods != 0 {
+                RegisterEventHotKey(s.keyCode, s.mods, EventHotKeyID(signature: 0x43504B52, id: 1),
+                                    GetApplicationEventTarget(), 0, &hotKey)
+            }
+        }
+        let mb = d.bool(forKey: Key.menuBar)
+        if mb != appliedMenuBar {
+            appliedMenuBar = mb
+            if mb {
+                let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+                item.button?.image = NSImage(systemSymbolName: "eyedropper.halffull", accessibilityDescription: "Tint")
+                let menu = NSMenu(); menu.delegate = self; item.menu = menu
+                statusItem = item
+                NSApp.setActivationPolicy(.accessory)
+            } else {
+                if let s = statusItem { NSStatusBar.system.removeStatusItem(s) }
+                statusItem = nil
+                NSApp.setActivationPolicy(.regular)
+            }
+        }
+        let max = d.integer(forKey: Key.historySize)
+        if history.count > max { history = Array(history.prefix(max)) }
+    }
+
+    // Rebuild menu each time it opens so history is current.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let s = Shortcut.named(appliedShortcut)
+        let pickItem = menu.addItem(withTitle: "Pick Color" + (s.mods != 0 ? "   \(s.id)" : ""),
+                                    action: #selector(pickAction), keyEquivalent: "")
+        pickItem.target = self
+        menu.addItem(.separator())
+        if history.isEmpty {
+            menu.addItem(withTitle: "No picks yet", action: nil, keyEquivalent: "").isEnabled = false
+        }
+        for h in history {
+            let it = menu.addItem(withTitle: format.string(h), action: #selector(copyAction(_:)), keyEquivalent: "")
+            it.target = self; it.representedObject = h; it.image = swatch(h)
+        }
+        if !history.isEmpty {
+            menu.addItem(withTitle: "Clear History", action: #selector(clearAction), keyEquivalent: "").target = self
+        }
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Settings…", action: #selector(settingsAction), keyEquivalent: ",").target = self
+        menu.addItem(withTitle: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    }
+
+    func swatch(_ h: String) -> NSImage {
+        NSImage(size: NSSize(width: 14, height: 14), flipped: false) { r in
+            let p = NSBezierPath(roundedRect: r.insetBy(dx: 0.5, dy: 0.5), xRadius: 3, yRadius: 3)
+            nsColor(h).setFill(); p.fill()
+            NSColor.gray.withAlphaComponent(0.5).setStroke(); p.stroke(); return true
+        }
+    }
+
+    @objc func pickAction() { pick() }
+    @objc func copyAction(_ i: NSMenuItem) { if let h = i.representedObject as? String { copy(h) } }
+    @objc func clearAction() { history = [] }
+    @objc func settingsAction() { showSettings() }
+
+    func pick() {
+        NSColorSampler().show { [weak self] c in
+            guard let self, let c = c?.usingColorSpace(.sRGB) else { return }
+            let hex = String(format: "%02X%02X%02X", Int((c.redComponent * 255).rounded()),
+                             Int((c.greenComponent * 255).rounded()), Int((c.blueComponent * 255).rounded()))
+            var h = history.filter { $0 != hex }
+            h.insert(hex, at: 0)
+            history = Array(h.prefix(max(1, d.integer(forKey: Key.historySize))))
+            copy(hex)
+        }
+    }
+
+    func copy(_ hex: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(format.string(hex), forType: .string)
+        if d.bool(forKey: Key.sound) { NSSound(named: "Pop")?.play() }
+        if let b = statusItem?.button {   // brief swatch flash in menu bar as feedback
+            let old = b.image; b.image = swatch(hex)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { b.image = old }
+        }
+    }
+
+    func showSettings() {
+        if window == nil {
+            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView()))
+            w.title = "Tint"; w.styleMask = [.titled, .closable, .miniaturizable]
+            w.isReleasedWhenClosed = false; w.center()
+            window = w
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        window?.makeKeyAndOrderFront(nil)
+    }
+}
+
+let app = NSApplication.shared
+app.delegate = AppDelegate.shared
+app.run()
