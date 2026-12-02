@@ -1,10 +1,10 @@
 # Tint: Free Menu Bar Color Picker for macOS
 
-**Tint** is a free, open-source **color picker for Mac** that lives in your menu bar. Press a global keyboard shortcut, click any pixel on screen, and the color is copied to your clipboard as **HEX, RGB, HSL, SwiftUI, UIColor, NSColor or Flutter** code.
+**Tint** is a free, simple and very light **color picker for Mac** that lives in your menu bar. Press a global keyboard shortcut, click any pixel on screen, and the color is copied to your clipboard as **HEX, RGB, HSL, SwiftUI, UIColor, NSColor or Flutter** code.
 
 ![Tint demo: picking a color from the screen and copying its HEX code from the macOS menu bar](assets/demo.gif)
 
-It is a lightweight native app: a ~300 KB universal binary for Apple Silicon and Intel, with no dependencies and no tracking.
+Free and open source. Simple, with no setup and no account. Very light: a ~300 KB native universal binary for Apple Silicon and Intel, with no dependencies and no tracking.
 
 ## Install
 
