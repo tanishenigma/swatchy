@@ -228,7 +228,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             appliedMenuBar = mb
             if mb {
                 let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-                item.button?.image = NSImage(systemSymbolName: "eyedropper.halffull", accessibilityDescription: "Tint")
+                item.button?.image = NSImage(systemSymbolName: "eyedropper.halffull", accessibilityDescription: "Swatchy")
                 let menu = NSMenu(); menu.delegate = self; item.menu = menu
                 statusItem = item
                 NSApp.setActivationPolicy(.accessory)
@@ -306,7 +306,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func showSettings() {
         if window == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView()))
-            w.title = "Tint"; w.styleMask = [.titled, .closable, .miniaturizable]
+            w.title = "Swatchy"; w.styleMask = [.titled, .closable, .miniaturizable]
             w.isReleasedWhenClosed = false; w.center()
             window = w
         }

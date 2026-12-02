@@ -1,22 +1,22 @@
 #!/bin/sh
-# Installs the latest Tint release into /Applications.
-# Usage: curl -fsSL https://raw.githubusercontent.com/tanishenigma/tint/main/install.sh | sh
+# Installs the latest Swatchy release into /Applications.
+# Usage: curl -fsSL https://raw.githubusercontent.com/tanishenigma/swatchy/main/install.sh | sh
 set -e
 
-URL="https://github.com/tanishenigma/tint/releases/latest/download/Tint.zip"
+URL="https://github.com/tanishenigma/swatchy/releases/latest/download/Swatchy.zip"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
-echo "Downloading Tint..."
-curl -fsSL "$URL" -o "$TMP/Tint.zip"
-ditto -x -k "$TMP/Tint.zip" "$TMP"
+echo "Downloading Swatchy..."
+curl -fsSL "$URL" -o "$TMP/Swatchy.zip"
+ditto -x -k "$TMP/Swatchy.zip" "$TMP"
 
-pkill -x Tint 2>/dev/null || true
-rm -rf /Applications/Tint.app
-mv "$TMP/Tint.app" /Applications/
+pkill -x Swatchy 2>/dev/null || true
+rm -rf /Applications/Swatchy.app
+mv "$TMP/Swatchy.app" /Applications/
 
 # The app is not notarized; clear quarantine so Gatekeeper does not block it.
-xattr -dr com.apple.quarantine /Applications/Tint.app 2>/dev/null || true
+xattr -dr com.apple.quarantine /Applications/Swatchy.app 2>/dev/null || true
 
-open /Applications/Tint.app
-echo "Tint installed. Look for the eyedropper icon in your menu bar."
+open /Applications/Swatchy.app
+echo "Swatchy installed. Look for the eyedropper icon in your menu bar."

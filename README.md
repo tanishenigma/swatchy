@@ -1,8 +1,8 @@
-# Tint: Free Menu Bar Color Picker for macOS
+# Swatchy: Free Menu Bar Color Picker for macOS
 
-**Tint** is a free, simple and very light **color picker for Mac** that lives in your menu bar. Press a global keyboard shortcut, click any pixel on screen, and the color is copied to your clipboard as **HEX, RGB, HSL, SwiftUI, UIColor, NSColor or Flutter** code.
+**Swatchy** is a free, simple and very light **color picker for Mac** that lives in your menu bar. Press a global keyboard shortcut, click any pixel on screen, and the color is copied to your clipboard as **HEX, RGB, HSL, SwiftUI, UIColor, NSColor or Flutter** code.
 
-![Tint demo: picking a color from the screen and copying its HEX code from the macOS menu bar](assets/demo.gif)
+![Swatchy demo: picking a color from the screen and copying its HEX code from the macOS menu bar](assets/demo.gif)
 
 Free and open source. Simple, with no setup and no account. Very light: a ~300 KB native universal binary for Apple Silicon and Intel, with no dependencies and no tracking.
 
@@ -11,10 +11,10 @@ Free and open source. Simple, with no setup and no account. Very light: a ~300 K
 Paste this in Terminal:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/tanishenigma/tint/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/tanishenigma/swatchy/main/install.sh | sh
 ```
 
-That's it. Tint is installed to `/Applications` and opens in your menu bar.
+That's it. Swatchy is installed to `/Applications` and opens in your menu bar.
 
 <details>
 <summary>Other ways to install</summary>
@@ -22,15 +22,15 @@ That's it. Tint is installed to `/Applications` and opens in your menu bar.
 **Homebrew**
 
 ```sh
-brew tap tanishenigma/tint https://github.com/tanishenigma/tint
-brew install --cask tanishenigma/tint/tint
+brew tap tanishenigma/swatchy https://github.com/tanishenigma/swatchy
+brew install --cask swatchy
 ```
 
-Use the full name `tanishenigma/tint/tint`: plain `tint` is a different app. If Homebrew asks you to trust the tap, run `brew trust tanishenigma/tint` and install again.
+If Homebrew asks you to trust the tap, run `brew trust tanishenigma/swatchy` and install again.
 
 **Manual download**
 
-Download `Tint.zip` from the [latest release](https://github.com/tanishenigma/tint/releases/latest), unzip it, and drag `Tint.app` to `/Applications`. On first launch, right-click it and choose **Open**.
+Download `Swatchy.zip` from the [latest release](https://github.com/tanishenigma/swatchy/releases/latest), unzip it, and drag `Swatchy.app` to `/Applications`. On first launch, right-click it and choose **Open**.
 
 </details>
 
@@ -69,7 +69,7 @@ Open **Settings…** from the menu bar icon to change the copy format, the short
 
 ## Who it's for
 
-Tint suits web developers, iOS and macOS developers, Flutter developers, and UI/UX designers. Use it when you need a quick **HEX color picker**, a **screen color picker**, or an **eyedropper tool for macOS** without opening a full design app.
+Swatchy suits web developers, iOS and macOS developers, Flutter developers, and UI/UX designers. Use it when you need a quick **HEX color picker**, a **screen color picker**, or an **eyedropper tool for macOS** without opening a full design app.
 
 ## Requirements
 
@@ -81,25 +81,25 @@ Tint suits web developers, iOS and macOS developers, Flutter developers, and UI/
 Requires Xcode command line tools.
 
 ```sh
-git clone https://github.com/tanishenigma/tint.git
-cd tint
+git clone https://github.com/tanishenigma/swatchy.git
+cd swatchy
 ./build.sh
-cp -r build/Tint.app /Applications/
+cp -r build/Swatchy.app /Applications/
 ```
 
 ## FAQ
 
-**Is Tint free?**
-Yes. Tint is free and open source.
+**Is Swatchy free?**
+Yes. Swatchy is free and open source.
 
-**Does Tint need screen recording permission?**
+**Does Swatchy need screen recording permission?**
 macOS may ask the first time you pick a color. Allow it so the eyedropper can read screen pixels.
 
 **How do I change the keyboard shortcut?**
 Open **Settings…**, then choose a preset under **Global shortcut**, or choose **Custom…** and press your key combination.
 
-**How do I uninstall Tint?**
-Delete `Tint.app` from `/Applications`.
+**How do I uninstall Swatchy?**
+Delete `Swatchy.app` from `/Applications`.
 
 ## Keywords
 
