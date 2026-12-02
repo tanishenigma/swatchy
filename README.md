@@ -10,8 +10,11 @@ It is a lightweight native app: a ~300 KB universal binary for Apple Silicon and
 
 ```sh
 brew tap tanishenigma/tint https://github.com/tanishenigma/tint
-brew install --cask tint
+brew trust tanishenigma/tint
+brew install --cask tanishenigma/tint/tint
 ```
+
+Use the full name `tanishenigma/tint/tint`. A plain `brew install --cask tint` installs a different, unrelated app from Homebrew's main repository. Recent Homebrew versions need the `brew trust` step for third-party taps.
 
 ### Manual download
 
@@ -84,7 +87,7 @@ macOS may ask the first time you pick a color. Allow it so the eyedropper can re
 Open **Settings…**, then choose a preset under **Global shortcut**, or choose **Custom…** and press your key combination.
 
 **How do I uninstall Tint?**
-Run `brew uninstall --cask tint`, or delete `Tint.app` from `/Applications`.
+Run `brew uninstall --cask tanishenigma/tint/tint`, or delete `Tint.app` from `/Applications`.
 
 ## Keywords
 
