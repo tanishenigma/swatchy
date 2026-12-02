@@ -6,6 +6,7 @@ import SwiftUI
 
 enum Key {
     static let format = "format", shortcut = "shortcut", menuBar = "showMenuBar"
+    static let customKey = "customKey", customMods = "customMods", customLabel = "customLabel"
     static let history = "history", historySize = "historySize", sound = "playSound"
 }
 
@@ -55,7 +56,36 @@ struct Shortcut: Identifiable {
         .init(id: "⌥⇧X", keyCode: UInt32(kVK_ANSI_X), mods: UInt32(optionKey | shiftKey)),
         .init(id: "⌃⌥⌘K", keyCode: UInt32(kVK_ANSI_K), mods: UInt32(controlKey | optionKey | cmdKey)),
     ]
-    static func named(_ n: String) -> Shortcut { all.first { $0.id == n } ?? all[1] }
+    static let customID = "Custom…"
+    static func named(_ n: String) -> Shortcut {
+        if n == customID {
+            let d = UserDefaults.standard
+            return .init(id: d.string(forKey: Key.customLabel) ?? "", keyCode: UInt32(d.integer(forKey: Key.customKey)),
+                         mods: UInt32(d.integer(forKey: Key.customMods)))
+        }
+        return all.first { $0.id == n } ?? all[1]
+    }
+
+    // Converts a key press into Carbon mods + a display label like "⌃⌥⌘K".
+    static func from(_ e: NSEvent) -> Shortcut? {
+        let f = e.modifierFlags
+        var mods = 0, label = ""
+        if f.contains(.control) { mods |= controlKey; label += "⌃" }
+        if f.contains(.option) { mods |= optionKey; label += "⌥" }
+        if f.contains(.shift) { mods |= shiftKey; label += "⇧" }
+        if f.contains(.command) { mods |= cmdKey; label += "⌘" }
+        let isFKey = (Int(kVK_F1)...Int(kVK_F20)).contains(Int(e.keyCode))
+        guard mods & (controlKey | optionKey | cmdKey) != 0 || isFKey else { return nil }
+        return .init(id: label + keyName(e), keyCode: UInt32(e.keyCode), mods: UInt32(mods))
+    }
+
+    static func keyName(_ e: NSEvent) -> String {
+        let special: [Int: String] = [kVK_Space: "Space", kVK_Return: "↩", kVK_Tab: "⇥", kVK_Delete: "⌫",
+            kVK_LeftArrow: "←", kVK_RightArrow: "→", kVK_UpArrow: "↑", kVK_DownArrow: "↓",
+            kVK_F1: "F1", kVK_F2: "F2", kVK_F3: "F3", kVK_F4: "F4", kVK_F5: "F5", kVK_F6: "F6",
+            kVK_F7: "F7", kVK_F8: "F8", kVK_F9: "F9", kVK_F10: "F10", kVK_F11: "F11", kVK_F12: "F12"]
+        return special[Int(e.keyCode)] ?? (e.charactersIgnoringModifiers ?? "?").uppercased()
+    }
 }
 
 func nsColor(_ hex: String) -> NSColor {
@@ -73,6 +103,9 @@ struct SettingsView: View {
     @AppStorage(Key.historySize) var historySize = 10
     @AppStorage(Key.sound) var sound = true
     @AppStorage(Key.history) var history = ""
+    @AppStorage(Key.customLabel) var customLabel = ""
+    @State var recording = false
+    @State var monitor: Any?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -86,6 +119,16 @@ struct SettingsView: View {
                 }
                 Picker("Global shortcut", selection: $shortcut) {
                     ForEach(Shortcut.all) { Text($0.id).tag($0.id) }
+                    Text(customLabel.isEmpty ? Shortcut.customID : "Custom: \(customLabel)").tag(Shortcut.customID)
+                }
+                .onChange(of: shortcut) { v in if v == Shortcut.customID && customLabel.isEmpty { startRecording() } }
+                if shortcut == Shortcut.customID {
+                    HStack {
+                        Text(recording ? "Press keys… (Esc cancels)" : (customLabel.isEmpty ? "Not set" : customLabel))
+                            .foregroundStyle(recording ? .orange : .primary).monospaced()
+                        Spacer()
+                        Button(recording ? "Cancel" : "Record Shortcut") { recording ? stopRecording() : startRecording() }
+                    }
                 }
                 Stepper("History size: \(historySize)", value: $historySize, in: 1...30)
                 Toggle("Show in menu bar (hides Dock icon)", isOn: $menuBar)
@@ -106,6 +149,29 @@ struct SettingsView: View {
             }
         }
         .padding(20).frame(width: 380)
+        .onDisappear { stopRecording() }
+    }
+
+    func startRecording() {
+        stopRecording()
+        recording = true
+        AppDelegate.shared.suspendHotKey()  // so the current combo can be re-recorded
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
+            if e.keyCode == UInt16(kVK_Escape) { stopRecording(); return nil }
+            guard let s = Shortcut.from(e) else { NSSound.beep(); return nil }
+            let d = UserDefaults.standard
+            d.set(Int(s.keyCode), forKey: Key.customKey)
+            d.set(Int(s.mods), forKey: Key.customMods)
+            d.set(s.id, forKey: Key.customLabel)
+            stopRecording()
+            return nil
+        }
+    }
+
+    func stopRecording() {
+        if let m = monitor { NSEvent.removeMonitor(m) }
+        monitor = nil
+        if recording { recording = false; AppDelegate.shared.resumeHotKey() }
     }
 }
 
@@ -144,8 +210,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func apply() {
         let sc = d.string(forKey: Key.shortcut) ?? "⌃⌥C"
-        if sc != appliedShortcut {
-            appliedShortcut = sc
+        let sig = sc == Shortcut.customID ? sc + Shortcut.named(sc).id : sc
+        if sig != appliedShortcut {
+            appliedShortcut = sig
             if let hk = hotKey { UnregisterEventHotKey(hk); hotKey = nil }
             let s = Shortcut.named(sc)
             if s.mods != 0 {
@@ -172,10 +239,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if history.count > max { history = Array(history.prefix(max)) }
     }
 
+    func suspendHotKey() { if let hk = hotKey { UnregisterEventHotKey(hk); hotKey = nil }; appliedShortcut = "" }
+    func resumeHotKey() { apply() }
+
     // Rebuild menu each time it opens so history is current.
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        let s = Shortcut.named(appliedShortcut)
+        let s = Shortcut.named(d.string(forKey: Key.shortcut) ?? "")
         let pickItem = menu.addItem(withTitle: "Pick Color" + (s.mods != 0 ? "   \(s.id)" : ""),
                                     action: #selector(pickAction), keyEquivalent: "")
         pickItem.target = self
