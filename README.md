@@ -1,18 +1,91 @@
-# Tint
+# Tint: Free Menu Bar Color Picker for macOS
 
-Tiny macOS menu bar color picker. Pick a color anywhere on screen with a global shortcut; it is copied to the clipboard in your chosen format.
+**Tint** is a free, open-source **color picker for Mac** that lives in your menu bar. Press a global keyboard shortcut, click any pixel on screen, and the color is copied to your clipboard as **HEX, RGB, HSL, SwiftUI, UIColor, NSColor or Flutter** code.
 
-- Menu bar icon with recent picks (click to copy again)
-- Formats: HEX, hex, bare HEX, rgb(), rgba(), hsl(), SwiftUI, NSColor, UIColor, Flutter
-- Global shortcut presets (default ⌃⌥C)
-- Optional Dock mode instead of menu bar
-- ~300 KB universal binary, no dependencies
+It is a lightweight native app: a ~300 KB universal binary for Apple Silicon and Intel, with no dependencies and no tracking.
 
-## Build
+## Install
+
+### Homebrew
 
 ```sh
+brew tap tanishenigma/tint https://github.com/tanishenigma/tint
+brew install --cask tint
+```
+
+### Manual download
+
+1. Download `Tint.zip` from the [latest release](https://github.com/tanishenigma/tint/releases/latest).
+2. Unzip it and move `Tint.app` to `/Applications`.
+3. On first launch, right-click `Tint.app` and choose **Open**. The app is not notarized, so Gatekeeper asks once.
+
+## Features
+
+- **Pick a color from anywhere on screen**: the native macOS eyedropper works across all apps, windows and displays.
+- **Copy to clipboard instantly** in your chosen format.
+- **Color history in the menu bar**: recent picks with swatches. Click one to copy it again.
+- **Global keyboard shortcut**: choose a preset (default `⌃⌥C`) or record your own custom shortcut.
+- **Many color formats**:
+
+  | Format | Example |
+  | --- | --- |
+  | HEX | `#FF8800` |
+  | hex (lowercase) | `#ff8800` |
+  | HEX without `#` | `FF8800` |
+  | RGB | `rgb(255, 136, 0)` |
+  | RGBA | `rgba(255, 136, 0, 1)` |
+  | HSL | `hsl(32, 100%, 50%)` |
+  | SwiftUI | `Color(red: 1.000, green: 0.533, blue: 0.000)` |
+  | NSColor | `NSColor(srgbRed: 1.000, green: 0.533, blue: 0.000, alpha: 1)` |
+  | UIColor | `UIColor(red: 1.000, green: 0.533, blue: 0.000, alpha: 1)` |
+  | Flutter | `Color(0xFFFF8800)` |
+
+- **Menu bar or Dock mode**: run it as a menu bar app, or as a normal Dock app.
+- **Adjustable history size** (1–30 colors) and optional sound on copy.
+- **Tiny and fast**: native Swift (AppKit + SwiftUI), launches instantly.
+
+## Usage
+
+1. Press your shortcut (default `⌃⌥C`), or click the eyedropper icon in the menu bar and choose **Pick Color**.
+2. Click any pixel on screen.
+3. Paste. The color is already on your clipboard.
+
+Open **Settings…** from the menu bar icon to change the copy format, the shortcut, the history size and the menu bar mode.
+
+## Who it's for
+
+Tint suits web developers, iOS and macOS developers, Flutter developers, and UI/UX designers. Use it when you need a quick **HEX color picker**, a **screen color picker**, or an **eyedropper tool for macOS** without opening a full design app.
+
+## Requirements
+
+- macOS 13 Ventura or later
+- Apple Silicon or Intel Mac
+
+## Build from source
+
+Requires Xcode command line tools.
+
+```sh
+git clone https://github.com/tanishenigma/tint.git
+cd tint
 ./build.sh
 cp -r build/Tint.app /Applications/
 ```
 
-Requires macOS 13+ and Xcode command line tools.
+## FAQ
+
+**Is Tint free?**
+Yes. Tint is free and open source.
+
+**Does Tint need screen recording permission?**
+macOS may ask the first time you pick a color. Allow it so the eyedropper can read screen pixels.
+
+**How do I change the keyboard shortcut?**
+Open **Settings…**, then choose a preset under **Global shortcut**, or choose **Custom…** and press your key combination.
+
+**How do I uninstall Tint?**
+Run `brew uninstall --cask tint`, or delete `Tint.app` from `/Applications`.
+
+## Keywords
+
+mac color picker, macos color picker, menu bar color picker, hex color picker, screen color picker, eyedropper for mac, color picker app, rgb color picker, hsl color picker, swiftui color picker, free color picker mac
