@@ -1,6 +1,6 @@
 cask "swatchy" do
-  version "1.1.0"
-  sha256 "7dd372f9514a48653fbc50eefb44c7ed7c9826f59f2f95a9c74770d02c09bb8b"
+  version "1.2.0"
+  sha256 "5b06c7b7ddb245173d055bc38521fa61bded065987afce22fd908ce117f8fa74"
 
   url "https://github.com/tanishenigma/swatchy/releases/download/v#{version}/Swatchy.zip"
   name "Swatchy"

@@ -8,6 +8,7 @@ enum Key {
     static let format = "format", shortcut = "shortcut", menuBar = "showMenuBar"
     static let customKey = "customKey", customMods = "customMods", customLabel = "customLabel"
     static let history = "history", historySize = "historySize", sound = "playSound"
+    static let crosshair = "crosshairMode"
 }
 
 enum ColorFormat: String, CaseIterable, Identifiable {
@@ -105,6 +106,7 @@ struct SettingsView: View {
     @AppStorage(Key.menuBar) var menuBar = true
     @AppStorage(Key.historySize) var historySize = 10
     @AppStorage(Key.sound) var sound = true
+    @AppStorage(Key.crosshair) var crosshair = false
     @AppStorage(Key.history) var history = ""
     @AppStorage(Key.customLabel) var customLabel = ""
     @State var recording = false
@@ -136,6 +138,14 @@ struct SettingsView: View {
                 Stepper("History size: \(historySize)", value: $historySize, in: 1...30)
                 Toggle("Show in menu bar (hides Dock icon)", isOn: $menuBar)
                 Toggle("Play sound on copy", isOn: $sound)
+                Picker("Picker style", selection: $crosshair) {
+                    Text("Zoom loupe").tag(false)
+                    Text("Crosshair +").tag(true)
+                }.pickerStyle(.segmented)
+                if crosshair {
+                    Text("Crosshair needs Screen Recording permission.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
 
             let picks = history.split(separator: ",").map(String.init)
@@ -281,16 +291,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func clearAction() { history = [] }
     @objc func settingsAction() { showSettings() }
 
+    var crosshairPicker: CrosshairPicker?
+
     func pick() {
-        NSColorSampler().show { [weak self] c in
-            guard let self, let c = c?.usingColorSpace(.sRGB) else { return }
-            let hex = String(format: "%02X%02X%02X", Int((c.redComponent * 255).rounded()),
-                             Int((c.greenComponent * 255).rounded()), Int((c.blueComponent * 255).rounded()))
-            var h = history.filter { $0 != hex }
-            h.insert(hex, at: 0)
-            history = Array(h.prefix(max(1, d.integer(forKey: Key.historySize))))
-            copy(hex)
+        if d.bool(forKey: Key.crosshair) {
+            crosshairPicker?.finish(nil)
+            crosshairPicker = CrosshairPicker { [weak self] c in
+                self?.crosshairPicker = nil
+                self?.record(c)
+            }
+            return
         }
+        NSColorSampler().show { [weak self] c in self?.record(c) }
+    }
+
+    func record(_ color: NSColor?) {
+        guard let c = color?.usingColorSpace(.sRGB) else { return }
+        let hex = String(format: "%02X%02X%02X", Int((c.redComponent * 255).rounded()),
+                         Int((c.greenComponent * 255).rounded()), Int((c.blueComponent * 255).rounded()))
+        var h = history.filter { $0 != hex }
+        h.insert(hex, at: 0)
+        history = Array(h.prefix(max(1, d.integer(forKey: Key.historySize))))
+        copy(hex)
     }
 
     func copy(_ hex: String) {
@@ -312,6 +334,82 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+    }
+}
+
+// MARK: - Crosshair picker
+
+// Full-screen overlay per display with a "+" cursor. Screens are captured once at start;
+// click samples that capture, Esc or right-click cancels.
+final class CrosshairPicker {
+    var windows: [NSWindow] = []
+    var monitor: Any?
+    let done: (NSColor?) -> Void
+
+    static let cursor: NSCursor = {
+        let size = 23.0, mid = size / 2
+        let img = NSImage(size: NSSize(width: size, height: size), flipped: false) { _ in
+            func plus(_ w: CGFloat, _ c: NSColor) {
+                let p = NSBezierPath(); p.lineWidth = w
+                p.move(to: NSPoint(x: mid, y: 1)); p.line(to: NSPoint(x: mid, y: size - 1))
+                p.move(to: NSPoint(x: 1, y: mid)); p.line(to: NSPoint(x: size - 1, y: mid))
+                c.setStroke(); p.stroke()
+            }
+            plus(3, .white); plus(1, .black); return true
+        }
+        return NSCursor(image: img, hotSpot: NSPoint(x: mid, y: mid))
+    }()
+
+    init(done: @escaping (NSColor?) -> Void) {
+        self.done = done
+        for screen in NSScreen.screens {
+            guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID,
+                  let img = CGDisplayCreateImage(id) else { continue }
+            let w = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            w.level = .screenSaver; w.isOpaque = false; w.hasShadow = false
+            w.backgroundColor = NSColor(white: 0, alpha: 0.001)  // non-zero alpha so clicks land here
+            w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+            w.contentView = OverlayView(rep: NSBitmapImageRep(cgImage: img), picker: self)
+            w.setFrame(screen.frame, display: false)
+            w.orderFrontRegardless()
+            windows.append(w)
+        }
+        guard !windows.isEmpty else { done(nil); return }
+        NSApp.activate(ignoringOtherApps: true)
+        windows.first(where: { $0.frame.contains(NSEvent.mouseLocation) })?.makeKey()
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
+            if e.keyCode == UInt16(kVK_Escape) { self?.finish(nil); return nil }
+            return e
+        }
+        Self.cursor.set()
+    }
+
+    func finish(_ c: NSColor?) {
+        if let m = monitor { NSEvent.removeMonitor(m) }; monitor = nil
+        windows.forEach { $0.orderOut(nil) }; windows = []
+        NSCursor.arrow.set()
+        done(c)
+    }
+
+    final class OverlayView: NSView {
+        let rep: NSBitmapImageRep
+        weak var picker: CrosshairPicker?
+        init(rep: NSBitmapImageRep, picker: CrosshairPicker) {
+            self.rep = rep; self.picker = picker; super.init(frame: .zero)
+        }
+        required init?(coder: NSCoder) { nil }
+        override var acceptsFirstResponder: Bool { true }
+        override func acceptsFirstMouse(for e: NSEvent?) -> Bool { true }
+        override func resetCursorRects() { addCursorRect(bounds, cursor: CrosshairPicker.cursor) }
+        override func mouseMoved(with e: NSEvent) { CrosshairPicker.cursor.set() }
+        override func rightMouseDown(with e: NSEvent) { picker?.finish(nil) }
+        override func mouseDown(with e: NSEvent) {
+            let p = convert(e.locationInWindow, from: nil)
+            let sx = CGFloat(rep.pixelsWide) / bounds.width, sy = CGFloat(rep.pixelsHigh) / bounds.height
+            let x = min(max(Int(p.x * sx), 0), rep.pixelsWide - 1)
+            let y = min(max(Int((bounds.height - p.y) * sy), 0), rep.pixelsHigh - 1)
+            picker?.finish(rep.colorAt(x: x, y: y))
+        }
     }
 }
 
